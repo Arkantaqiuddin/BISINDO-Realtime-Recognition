@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BISINDO Real-Time Recognition — Multi-Model ML</title>
+
+    <!-- Google Fonts: Poppins & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- CSS Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+    <!-- MediaPipe Hands -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <!-- Background Elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <i class="fa-solid fa-hands-asl-interpreting logo-icon"></i>
+                <div class="logo-text">
+                    <h1>BISINDO <span class="accent-text">Real-Time</span></h1>
+                    <p>Sistem Pengenalan Bahasa Isyarat Indonesia berbasis XGBoost & Random Forest</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <nav class="nav-tabs" id="main-nav">
+                    <a href="/" class="nav-tab active" id="nav-realtime">
+                        <i class="fa-solid fa-video"></i> Real-Time
+                    </a>
+                    <a href="/upload" class="nav-tab" id="nav-upload">
+                        <i class="fa-solid fa-image"></i> Upload Gambar
+                    </a>
+                </nav>
+                <div id="conn-status" class="status-badge disconnected">
+                    <span class="status-dot"></span>
+                    <span class="status-label">Disconnected</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard -->
+        <main class="dashboard-grid">
+
+            <!-- Left Panel: Webcam Feed -->
+            <section class="panel camera-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-video"></i> Kamera & Hand Tracking</h2>
+                    <span id="hand-count" class="badge">0 Tangan Terdeteksi</span>
+                </div>
+
+                <div class="camera-wrapper">
+                    <!-- Loading overlay -->
+                    <div id="loading-overlay" class="loading-overlay">
+                        <div class="spinner"></div>
+                        <p>Menginisialisasi MediaPipe Hands...</p>
+                    </div>
+
+                    <video id="webcam" autoplay playsinline></video>
+                    <canvas id="output-canvas"></canvas>
+                </div>
+
+                <div class="camera-controls">
+                    <div class="control-group">
+                        <label for="camera-select"><i class="fa-solid fa-camera"></i> Pilih Kamera</label>
+                        <select id="camera-select" class="form-select">
+                            <option value="">Memuat kamera...</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="model-select"><i class="fa-solid fa-brain"></i> Model Algoritma</label>
+                        <select id="model-select" class="form-select">
+                            <option value="xgboost" selected>XGBoost (Default)</option>
+                        </select>
+                    </div>
+
+                    <div class="button-row">
+                        <button id="btn-toggle-cam" class="btn btn-primary">
+                            <i class="fa-solid fa-play"></i> Mulai Kamera
+                        </button>
+                        <button id="btn-flip" class="btn btn-secondary" title="Mirror Feed">
+                            <i class="fa-solid fa-arrows-rotate"></i> Mirror
+                        </button>
+                        <button id="btn-draw-landmarks" class="btn btn-secondary active"
+                            title="Toggle Skeleton Overlay">
+                            <i class="fa-solid fa-bezier-curve"></i> Skeleton
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Recognition & Analytics -->
+            <section class="panel results-panel">
+                <!-- Result Section -->
+                <div class="card prediction-card">
+                    <div class="card-title">Hasil Prediksi</div>
+                    <div class="prediction-main">
+                        <div id="pred-letter" class="huge-letter">?</div>
+                        <div class="prediction-meta">
+                            <div class="confidence-container">
+                                <span class="label">Confidence</span>
+                                <span id="pred-confidence" class="value">0.00%</span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div id="confidence-bar" class="progress-bar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sentence Builder -->
+                <div class="card sentence-card">
+                    <div class="card-header-with-actions">
+                        <div class="card-title">Sentence Builder</div>
+                        <div class="sentence-actions-small">
+                            <button id="btn-speak" class="btn-icon" title="Text to Speech"><i
+                                    class="fa-solid fa-volume-high"></i></button>
+                        </div>
+                    </div>
+                    <div id="sentence-box" class="sentence-display"
+                        placeholder="Prediksi huruf akan muncul di sini saat ditahan..."></div>
+                    <div class="sentence-controls">
+                        <button id="btn-add-space" class="btn btn-secondary btn-sm"><i
+                                class="fa-solid fa-space-shuttle"></i> Space</button>
+                        <button id="btn-backspace" class="btn btn-secondary btn-sm"><i
+                                class="fa-solid fa-delete-left"></i> Backspace</button>
+                        <button id="btn-clear-sentence" class="btn btn-danger btn-sm"><i
+                                class="fa-solid fa-trash-can"></i> Clear</button>
+                    </div>
+                </div>
+
+                <!-- Top 5 Candidates -->
+                <div class="card candidates-card">
+                    <div class="card-title">Top 5 Alternatif</div>
+                    <div id="candidates-list" class="candidates-list">
+                        <div class="candidate-row empty">Belum ada input tangan</div>
+                    </div>
+                </div>
+
+                <!-- System Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">Inference Latency</span>
+                        <span id="stat-latency" class="stat-value">0 ms</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">WebSocket Latency</span>
+                        <span id="stat-ws" class="stat-value">0 ms</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Frame Rate</span>
+                        <span id="stat-fps" class="stat-value">0 FPS</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Information Footer -->
+        <footer class="app-footer">
+            <p>By <strong>Muhammad Arkan Taqiuddin</strong></p>
+        </footer>
+    </div>
+
+    <!-- Script File -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+
+</html>

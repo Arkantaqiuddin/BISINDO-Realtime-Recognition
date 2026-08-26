@@ -1,0 +1,21 @@
+{
+  "best_params": {
+    "colsample_bytree": 0.6682096494749166,
+    "gamma": 0.3252579649263976,
+    "learning_rate": 0.2851768058034666,
+    "max_depth": 4,
+    "min_child_weight": 9,
+    "n_estimators": 445,
+    "reg_alpha": 0.09767211400638387,
+    "reg_lambda": 3.579048619304706,
+    "subsample": 0.7760609974958406
+  },
+  "baseline_accuracy": 0.9790575916230366,
+  "optimal_accuracy": 0.981675392670157,
+  "best_cv_score": 0.9973537973008733,
+  "best_iteration": 143,
+  "n_features": 206,
+  "n_classes": 26,
+  "training_samples": 45348,
+  "training_time_seconds": 81.54
+}

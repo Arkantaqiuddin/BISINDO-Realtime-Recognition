@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BISINDO Upload — Pengenalan dari Gambar</title>
+    <meta name="description"
+        content="Upload gambar tangan untuk mengenali huruf Bahasa Isyarat Indonesia (BISINDO) menggunakan XGBoost dan Random Forest">
+
+    <!-- Google Fonts: Poppins & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- CSS Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <!-- Background Elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <i class="fa-solid fa-hands-asl-interpreting logo-icon"></i>
+                <div class="logo-text">
+                    <h1>BISINDO <span class="accent-text">Upload</span></h1>
+                    <p>Pengenalan Bahasa Isyarat Indonesia dari Gambar</p>
+                </div>
+            </div>
+            <nav class="nav-tabs" id="main-nav">
+                <a href="/" class="nav-tab" id="nav-realtime">
+                    <i class="fa-solid fa-video"></i> Real-Time
+                </a>
+                <a href="/upload" class="nav-tab active" id="nav-upload">
+                    <i class="fa-solid fa-image"></i> Upload Gambar
+                </a>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard-grid">
+
+            <!-- Left Panel: Upload & Preview -->
+            <section class="panel upload-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-cloud-arrow-up"></i> Upload Gambar</h2>
+                    <span id="upload-status" class="badge">Belum ada gambar</span>
+                </div>
+
+                <!-- Upload Zone -->
+                <div id="upload-zone" class="upload-zone">
+                    <div class="upload-zone-content">
+                        <div class="upload-icon-wrapper">
+                            <i class="fa-solid fa-cloud-arrow-up upload-main-icon"></i>
+                        </div>
+                        <p class="upload-title">Seret & Lepas Gambar di Sini</p>
+                        <p class="upload-subtitle">atau klik untuk memilih file</p>
+                        <div class="upload-formats">
+                            <span class="format-tag">JPG</span>
+                            <span class="format-tag">PNG</span>
+                            <span class="format-tag">WebP</span>
+                            <span class="format-tag">BMP</span>
+                        </div>
+                        <p class="upload-limit">Maks. 10 MB</p>
+                    </div>
+                    <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+                </div>
+
+                <!-- Image Preview -->
+                <div id="preview-container" class="preview-container" style="display: none;">
+                    <div class="preview-header">
+                        <span class="preview-label"><i class="fa-solid fa-image"></i> Preview Gambar</span>
+                        <button id="btn-remove-image" class="btn-icon" title="Hapus gambar">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="preview-image-wrapper">
+                        <img id="preview-image" src="" alt="Preview gambar yang diupload">
+                    </div>
+                    <div id="file-info" class="file-info"></div>
+                </div>
+
+                <!-- Controls -->
+                <div class="camera-controls">
+                    <div class="control-group">
+                        <label for="upload-model-select"><i class="fa-solid fa-brain"></i> Model Algoritma</label>
+                        <select id="upload-model-select" class="form-select">
+                            <option value="xgboost" selected>XGBoost (Default)</option>
+                        </select>
+                    </div>
+
+                    <div class="button-row">
+                        <button id="btn-analyze" class="btn btn-primary" disabled>
+                            <i class="fa-solid fa-magnifying-glass-chart"></i> Analisis Gambar
+                        </button>
+                        <button id="btn-reset" class="btn btn-secondary">
+                            <i class="fa-solid fa-rotate-left"></i> Reset
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Results -->
+            <section class="panel results-panel">
+                <!-- Loading Overlay -->
+                <div id="analyze-loading" class="analyze-loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>Menganalisis gambar...</p>
+                    <p class="loading-sub">Mendeteksi tangan & memprediksi huruf BISINDO</p>
+                </div>
+
+                <!-- Result Section -->
+                <div class="card prediction-card">
+                    <div class="card-title">Hasil Prediksi</div>
+                    <div class="prediction-main">
+                        <div id="pred-letter" class="huge-letter">?</div>
+                        <div class="prediction-meta">
+                            <div class="confidence-container">
+                                <span class="label">Confidence</span>
+                                <span id="pred-confidence" class="value">0.00%</span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div id="confidence-bar" class="progress-bar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Annotated Image -->
+                <div class="card" id="annotated-card" style="display: none;">
+                    <div class="card-title"><i class="fa-solid fa-hand-dots"></i> Landmark Tangan Terdeteksi</div>
+                    <div class="annotated-image-wrapper">
+                        <img id="annotated-image" src="" alt="Gambar dengan landmark tangan">
+                    </div>
+                    <div class="annotated-meta">
+                        <span id="meta-hands" class="meta-item"><i class="fa-solid fa-hand"></i> 0 tangan</span>
+                        <span id="meta-model" class="meta-item"><i class="fa-solid fa-brain"></i> —</span>
+                        <span id="meta-time" class="meta-item"><i class="fa-solid fa-clock"></i> 0 ms</span>
+                    </div>
+                </div>
+
+                <!-- Top 5 Candidates -->
+                <div class="card candidates-card">
+                    <div class="card-title">Top 5 Alternatif</div>
+                    <div id="candidates-list" class="candidates-list">
+                        <div class="candidate-row empty">Upload gambar untuk melihat prediksi</div>
+                    </div>
+                </div>
+
+                <!-- Error/Info Message -->
+                <div id="result-message" class="result-message" style="display: none;"></div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>By <strong>Muhammad Arkan Taqiuddin</strong></p>
+        </footer>
+    </div>
+
+    <!-- Script File -->
+    <script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+</body>
+
+</html>

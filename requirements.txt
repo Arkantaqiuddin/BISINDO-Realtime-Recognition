@@ -1,0 +1,17 @@
+# Web application
+Flask>=3.0,<4.0
+Flask-SocketIO>=5.3,<6.0
+numpy>=1.26,<3.0
+opencv-python>=4.8,<5.0
+mediapipe>=0.10,<0.11
+xgboost==3.2.0
+joblib>=1.3,<2.0
+Pillow>=10.0,<12.0
+
+# Training, evaluation, and notebooks
+pandas>=2.0,<3.0
+scikit-learn>=1.4,<2.0
+scipy>=1.11,<2.0
+matplotlib>=3.8,<4.0
+seaborn>=0.13,<1.0
+jupyter>=1.0,<2.0

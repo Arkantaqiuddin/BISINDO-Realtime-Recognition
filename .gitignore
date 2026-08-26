@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dataset and generated training arrays (not distributed with the repository)
+data/dataset/
+data/landmark/
+data/preprocessed/
+
+# Large model artifact: use Git LFS or regenerate it locally if needed
+models/bisindo_rf.joblib
+
+# Runtime artifacts
+*.log
+uploads/
